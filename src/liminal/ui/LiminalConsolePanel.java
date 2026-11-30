@@ -182,12 +182,13 @@ public final class LiminalConsolePanel implements CustomUIPanelPlugin {
 
   private void buildConfirm(float cw, float ch) {
     String modId = InstructionTopPanel.getBuyCapacityTemplate(pendingConfirm);
+    int count = InstructionTopPanel.getBuyCapacityCount(pendingConfirm);
 
     float textWidth = CONFIRM_WIDTH - CONFIRM_TEXT_X - CONFIRM_ICON_X;
     TooltipMakerAPI text = content.createUIElement(textWidth + 2f * ELEMENT_INSET, CONFIRM_TEXT_HEIGHT,
         false);
     for (int line = CapacityStrip.CONFIRM_QUESTION; line <= CapacityStrip.CONFIRM_NOT_REFUNDED; line++) {
-      CapacityStrip.addConfirmLine(modId, line, text,
+      CapacityStrip.addConfirmLine(modId, count, line, text,
           line == CapacityStrip.CONFIRM_QUESTION ? 0f : CONFIRM_LINE_GAP);
     }
     float grown = Math.max(0f, text.getHeightSoFar() - CONFIRM_TEXT_HEIGHT);
@@ -208,7 +209,7 @@ public final class LiminalConsolePanel implements CustomUIPanelPlugin {
     content.addUIElement(text).inTL(bx + CONFIRM_TEXT_X - ELEMENT_INSET, by + CONFIRM_TOP);
 
     float buttonY = by + CONFIRM_BUTTON_Y + grown;
-    addConfirmButton(CapacityStrip.acceptText(), CONFIRM_OK, LGlobals.liminalityDarkGreenColor,
+    addConfirmButton(CapacityStrip.acceptText(count), CONFIRM_OK, LGlobals.liminalityDarkGreenColor,
         bx + CONFIRM_ACCEPT_X, buttonY);
     addConfirmButton("Cancel", CONFIRM_CANCEL, LGlobals.liminalityDarkColor, bx + CONFIRM_CANCEL_X,
         buttonY);

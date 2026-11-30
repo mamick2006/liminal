@@ -20,6 +20,7 @@ import liminal.instructions.Instruction.Group;
 import liminal.instructions.Instructions;
 import liminal.instructions.InstructionsManager;
 import liminal.instructions.InstructionsManager.HullmodLoadout;
+import liminal.instructions.StandardSplit;
 import liminal.ui.TabbedPanelsInterface.Panel;
 
 public class InstructionsManagement extends Panel {
@@ -209,19 +210,36 @@ public class InstructionsManagement extends Panel {
         }
         rows.add(instruction);
       }
-      if (rows.isEmpty()) {
-        continue;
-      }
-      list.addCustom(createGroupHeading(panel, rowWidth, group), first ? FIRST_HEADING_Y : HEADING_PAD);
-      first = false;
-      boolean firstRow = true;
-      for (Instruction instruction : rows) {
-        list.addCustom(createInstructionRow(panel, rowWidth, instruction, isDocked, false),
-            firstRow ? HEADING_ROW_PAD : ROW_GAP);
-        firstRow = false;
+      if (group == Group.STANDARD) {
+        List<Instruction> combat = new ArrayList<>();
+        List<Instruction> logistics = new ArrayList<>();
+        for (Instruction instruction : rows) {
+          (StandardSplit.isLogistics(instruction.getName()) ? logistics : combat).add(instruction);
+        }
+        first = addHeadedRows(panel, list, rowWidth, isDocked, group, StandardSplit.COMBAT_TITLE, combat, first);
+        first = addHeadedRows(panel, list, rowWidth, isDocked, group, StandardSplit.LOGISTICS_TITLE, logistics,
+            first);
+      } else {
+        first = addHeadedRows(panel, list, rowWidth, isDocked, group, Instructions.getGroupTitle(group), rows,
+            first);
       }
     }
     return notResearched;
+  }
+
+  private boolean addHeadedRows(CustomPanelAPI panel, TooltipMakerAPI list, float rowWidth, boolean isDocked,
+      Group group, String title, List<Instruction> rows, boolean first) {
+    if (rows.isEmpty()) {
+      return first;
+    }
+    list.addCustom(createGroupHeading(panel, rowWidth, group, title), first ? FIRST_HEADING_Y : HEADING_PAD);
+    boolean firstRow = true;
+    for (Instruction instruction : rows) {
+      list.addCustom(createInstructionRow(panel, rowWidth, instruction, isDocked, false),
+          firstRow ? HEADING_ROW_PAD : ROW_GAP);
+      firstRow = false;
+    }
+    return false;
   }
 
   private void addNotResearchedLine(TooltipMakerAPI list, int notResearched) {
@@ -259,19 +277,24 @@ public class InstructionsManagement extends Panel {
     }
   }
 
-  private CustomPanelAPI createGroupHeading(CustomPanelAPI panel, float barWidth, Group group) {
+  private CustomPanelAPI createGroupHeading(CustomPanelAPI panel, float barWidth, Group group, String groupTitle) {
     final int max = Instructions.getMaxInstructionsInGroup(group);
-    String title = Instructions.getGroupTitle(group) + " Instructions";
+    final boolean shared = group == Group.STANDARD;
+    String title = groupTitle + " Instructions";
     if (loadout != null) {
-      title = String.format(LiminalStrings.mgmt("group_heading_template"), Instructions.getGroupTitle(group),
-          "" + loadout.getNumberOfInstructionsInGroupSelected(group), "" + max);
+      title = String.format(LiminalStrings.mgmt(shared ? "group_heading_template_standard" : "group_heading_template"),
+          groupTitle, "" + loadout.getNumberOfInstructionsInGroupSelected(group), "" + max);
     }
     TooltipMakerAPI.TooltipCreator hover = new RowTooltip() {
       @Override
       public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
         tooltip.setParaFontColor(Misc.getBasePlayerColor());
-        tooltip.addPara(LiminalStrings.mgmt("group_capacity"), 0f,
-            new Color[] { Misc.getHighlightColor(), LGlobals.instructionColor }, "" + max, "Instructions");
+        Color[] colors = new Color[] { Misc.getHighlightColor(), LGlobals.instructionColor };
+        if (shared) {
+          tooltip.addPara(LiminalStrings.mgmt("group_capacity_standard"), 0f, colors, "" + max, "Instructions");
+        } else {
+          tooltip.addPara(LiminalStrings.mgmt("group_capacity"), 0f, colors, "" + max, "Instructions");
+        }
         tooltip.setParaFontColor(Misc.getTextColor());
       }
     };
@@ -461,7 +484,7 @@ public class InstructionsManagement extends Panel {
 
   private void addAddButton(TooltipMakerAPI buttonHolder, final Instruction instruction, final boolean isDocked) {
     final boolean enoughOP = templateOP + instruction.getOpCost() <= templateMaxOP;
-    addCostLabel(buttonHolder, "OP", instruction.getOpCost(), enoughOP, COST_LABEL_Y);
+    addCostLabel(buttonHolder, "Bandwidth", instruction.getOpCost(), enoughOP, COST_LABEL_Y);
     final boolean unlocked = instructionsManager.isInstructionUnlocked(instruction.getName());
     final boolean hasTooManyInGroup = loadout.getNumberOfInstructionsInGroupSelected(instruction.getGroup())
         >= Instructions.getMaxInstructionsInGroup(instruction.getGroup());
@@ -491,7 +514,7 @@ public class InstructionsManagement extends Panel {
         @Override
         public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
           if (!enoughOP) {
-            tooltip.addPara("Not enough OP.", Misc.getNegativeHighlightColor(), 0f);
+            tooltip.addPara("Not enough bandwidth.",Misc.getNegativeHighlightColor(), 0f);
           }
           if (!unlocked) {
             tooltip.addPara("Instruction is locked.", Misc.getNegativeHighlightColor(), 0f);
@@ -513,7 +536,7 @@ public class InstructionsManagement extends Panel {
   private void addRemoveButton(TooltipMakerAPI buttonHolder, Instruction instruction, final boolean isDocked) {
     int opCostAfterRemoval = templateOP - instruction.getOpCost();
     final boolean wouldExceedMaxOP = opCostAfterRemoval > templateMaxOP && instruction.getOpCost() < 0;
-    addCostLabel(buttonHolder, "OP", instruction.getOpCost(), !wouldExceedMaxOP, COST_LABEL_Y);
+    addCostLabel(buttonHolder, "Bandwidth", instruction.getOpCost(), !wouldExceedMaxOP, COST_LABEL_Y);
     ButtonAPI removeButton = buttonHolder.addButton(
         "Remove",
         DISABLE_PREFIX + hullModId + "*" + instruction.getName(),

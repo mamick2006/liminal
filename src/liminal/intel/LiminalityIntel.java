@@ -308,7 +308,8 @@ public class LiminalityIntel extends BaseEventIntel implements TabbedPanelsInter
       im.setResearchInvestmentPerMonth(
           im.getResearchInvestmentPerMonth() > 0 ? 0 : im.getMinimumResearchInvestmentPerMonth());
     } else if (InstructionTopPanel.isBuyCapacityButton(buttonId)) {
-      if (!im.buyCapacity(InstructionTopPanel.getBuyCapacityTemplate(buttonId))) {
+      if (!im.buyCapacity(InstructionTopPanel.getBuyCapacityTemplate(buttonId),
+          InstructionTopPanel.getBuyCapacityCount(buttonId))) {
         return;
       }
     } else if (LiminalityUpkeep.TALK_TO_RESEARCH_TEAM_BUTTON_ID.equals(buttonId)) {

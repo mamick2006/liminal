@@ -499,7 +499,21 @@ public class InstructionsManager {
   }
 
   public long getCapacityPriceAfterNext(String modId) {
-    return capacityPointPrice(getCapacityStart() + loadouts.get(modId).capacityBought + 2);
+    return getCapacityPriceAfter(modId, 1);
+  }
+
+  public long getCapacityPrice(String modId, int count) {
+    return TemplateCapacityMath.pointsPrice(getCapacityStart() + loadouts.get(modId).capacityBought + 1,
+        count, getCapacityStart(), capacityPrice(), capacityPriceGrowth(), LiminalSurvival.creditMult());
+  }
+
+  public long getCapacityNormalPrice(String modId, int count) {
+    return TemplateCapacityMath.pointsPrice(getCapacityStart() + loadouts.get(modId).capacityBought + 1,
+        count, getCapacityStart(), capacityPrice(), capacityPriceGrowth(), 1.0);
+  }
+
+  public long getCapacityPriceAfter(String modId, int count) {
+    return capacityPointPrice(getCapacityStart() + loadouts.get(modId).capacityBought + count + 1);
   }
 
   public static long capacityPointPrice(int point) {
@@ -508,17 +522,21 @@ public class InstructionsManager {
   }
 
   public boolean buyCapacity(String modId) {
+    return buyCapacity(modId, 1);
+  }
+
+  public boolean buyCapacity(String modId, int count) {
     HullmodLoadout loadout = loadouts.get(modId);
     CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
-    if (loadout == null || fleet == null) {
+    if (loadout == null || fleet == null || count < 1) {
       return false;
     }
-    long price = getNextCapacityPrice(modId);
-    if (fleet.getCargo().getCredits().get() < price) {
+    long price = getCapacityPrice(modId, count);
+    if (!TemplateCapacityMath.canAfford(fleet.getCargo().getCredits().get(), price)) {
       return false;
     }
     fleet.getCargo().getCredits().subtract(price);
-    loadout.capacityBought++;
+    loadout.capacityBought += count;
     refreshCapacity(true);
     return true;
   }

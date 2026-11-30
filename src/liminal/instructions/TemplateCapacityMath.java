@@ -20,4 +20,21 @@ public final class TemplateCapacityMath {
     }
     return Math.round(raw / 1000.0) * 1000L;
   }
+
+  public static long pointsPrice(int from, int count, int start, double first, double growth,
+      double factor) {
+    long total = 0L;
+    for (int i = 0; i < count; i++) {
+      long price = pointPrice(from + i, start, first, growth, factor);
+      if (price >= Long.MAX_VALUE - total) {
+        return Long.MAX_VALUE;
+      }
+      total += price;
+    }
+    return total;
+  }
+
+  public static boolean canAfford(double credits, long price) {
+    return credits >= price;
+  }
 }

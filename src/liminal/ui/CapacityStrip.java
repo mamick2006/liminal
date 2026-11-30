@@ -30,6 +30,7 @@ import liminal.instructions.Instruction;
 import liminal.instructions.InstructionsManager;
 import liminal.instructions.InstructionsManager.CapacityUse;
 import liminal.instructions.InstructionsManager.HullmodLoadout;
+import liminal.instructions.TemplateCapacityMath;
 
 public final class CapacityStrip {
 
@@ -40,7 +41,7 @@ public final class CapacityStrip {
   public static final float CONFIRM_LINE_PAD = 7f;
 
   public static final String CAPTION_CAPACITY = "Capacity";
-  public static final String CAPTION_OP = "Current OP";
+  public static final String CAPTION_OP = "Bandwidth";
   public static final String CAPTION_TEMPLATE_CAPACITY = "Template Capacity";
 
   public static final int CONFIRM_QUESTION = 0;
@@ -59,6 +60,7 @@ public final class CapacityStrip {
   private final int used;
   private final int capacity;
   private final long price;
+  private final long bulkPrice;
   private final float credits;
   private List<CapacityUse> uses;
 
@@ -68,6 +70,7 @@ public final class CapacityStrip {
     this.used = used;
     this.capacity = im.getCapacity(modId);
     this.price = im.getNextCapacityPrice(modId);
+    this.bulkPrice = im.getCapacityPrice(modId, InstructionTopPanel.BULK_POINTS);
     this.credits = playerCredits();
   }
 
@@ -110,7 +113,15 @@ public final class CapacityStrip {
   }
 
   public boolean canAfford() {
-    return credits >= price;
+    return canAfford(1);
+  }
+
+  public long getPrice(int count) {
+    return count == 1 ? price : bulkPrice;
+  }
+
+  public boolean canAfford(int count) {
+    return TemplateCapacityMath.canAfford(credits, getPrice(count));
   }
 
   public float addValue(CustomPanelAPI panel, float x, float y, float width, String font,
@@ -155,10 +166,10 @@ public final class CapacityStrip {
     return rowWidth;
   }
 
-  public void addSubLine(CustomPanelAPI panel, float x, float y, float width) {
+  public float addSubLine(CustomPanelAPI panel, float x, float y, float width) {
     int kind = CapacityStripMath.subLine(getLeft(), hullWeights());
     if (kind == CapacityStripMath.SUB_NONE) {
-      return;
+      return 0f;
     }
     boolean over = kind == CapacityStripMath.SUB_OVER;
     String number = "" + Math.abs(getLeft());
@@ -179,30 +190,33 @@ public final class CapacityStrip {
       label.setHighlightColor(Misc.getHighlightColor());
     }
     place(panel, el, x, y);
+    return textWidth;
   }
 
-  public ButtonAPI addButton(CustomPanelAPI panel, float x, float y) {
+  public ButtonAPI addButton(CustomPanelAPI panel, float x, float y, int count) {
     TooltipMakerAPI el = box(panel, BUTTON_WIDTH);
-    ButtonAPI button = el.addButton(acceptText(), InstructionTopPanel.BUY_CAPACITY_PREFIX + modId,
-        Misc.getTextColor(), LGlobals.liminalityDarkGreenColor, Alignment.MID, CutStyle.NONE,
-        BUTTON_WIDTH, BUTTON_HEIGHT, 0f);
-    LGlobals.setEnabledSayingWhy(button, canAfford());
-    attachHover(el, addHover());
+    ButtonAPI button = el.addButton(acceptText(count),
+        InstructionTopPanel.buyCapacityButtonId(modId, count), Misc.getTextColor(),
+        LGlobals.liminalityDarkGreenColor, Alignment.MID, CutStyle.NONE, BUTTON_WIDTH, BUTTON_HEIGHT,
+        0f);
+    LGlobals.setEnabledSayingWhy(button, canAfford(count));
+    attachHover(el, addHover(count));
     place(panel, el, x, y);
     return button;
   }
 
-  public float priceWidth() {
+  public float priceWidth(int count) {
     return Global.getSettings().computeStringWidth(
-        String.format(LiminalStrings.mgmt("add_capacity_price"), priceText(price)),
+        String.format(LiminalStrings.mgmt("add_capacity_price"), priceText(getPrice(count))),
         Fonts.DEFAULT_SMALL);
   }
 
-  public float addPrice(CustomPanelAPI panel, float x, float y, float width) {
-    float textWidth = priceWidth();
+  public float addPrice(CustomPanelAPI panel, float x, float y, float width, int count) {
+    float textWidth = priceWidth(count);
     TooltipMakerAPI el = box(panel, Math.max(width, textWidth));
     el.addPara(LiminalStrings.mgmt("add_capacity_price"), 0f, Misc.getTextColor(),
-        canAfford() ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor(), priceText(price));
+        canAfford(count) ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor(),
+        priceText(getPrice(count)));
     place(panel, el, x, y);
     return textWidth;
   }
@@ -262,21 +276,22 @@ public final class CapacityStrip {
     };
   }
 
-  public TooltipMakerAPI.TooltipCreator addHover() {
+  public TooltipMakerAPI.TooltipCreator addHover(final int count) {
     return new Hover() {
       @Override
       public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
         float pad = 0f;
-        String hull = largestHullThatFits(getLeft() + 1);
+        String hull = largestHullThatFits(getLeft() + count);
         if (hull != null) {
-          addNumberAndHull(tooltip, LiminalStrings.mgmt("add_capacity_after"), getLeft() + 1, hull, pad);
+          addNumberAndHull(tooltip, LiminalStrings.mgmt("add_capacity_after"), getLeft() + count, hull,
+              pad);
           pad = OPAD;
         }
         float factor = InstructionsManager.getCapacityPriceFactor();
         if (factor != 1f) {
           tooltip.addPara(LiminalStrings.mgmt("price_line"), pad, Misc.getHighlightColor(),
-              priceText(price));
-          String normal = priceText(im.getNextCapacityNormalPrice(modId));
+              priceText(getPrice(count)));
+          String normal = priceText(im.getCapacityNormalPrice(modId, count));
           float valueWidth = Math.max(GRID_VALUE_WIDTH, (float) Math.ceil(
               Global.getSettings().computeStringWidth(normal, Fonts.DEFAULT_SMALL)));
           beginGrid(tooltip, valueWidth);
@@ -285,9 +300,14 @@ public final class CapacityStrip {
           tooltip.addGrid(PAD);
           pad = OPAD;
         }
-        tooltip.addPara(LiminalStrings.mgmt("add_capacity_next_price"), pad, Misc.getHighlightColor(),
-            priceText(im.getCapacityPriceAfterNext(modId)));
-        if (!canAfford()) {
+        if (count == 1) {
+          tooltip.addPara(LiminalStrings.mgmt("add_capacity_next_price"), pad, Misc.getHighlightColor(),
+              priceText(im.getCapacityPriceAfterNext(modId)));
+        } else {
+          tooltip.addPara(LiminalStrings.mgmt("add_capacity_bulk_next_price"), pad,
+              Misc.getHighlightColor(), priceText(im.getCapacityPriceAfter(modId, count)));
+        }
+        if (!canAfford(count)) {
           String have = priceText((long) credits);
           LabelAPI label = tooltip.addPara(LiminalStrings.mgmt("err_not_enough_credits") + " "
               + String.format(LiminalStrings.mgmt("credits_you_have"), have),
@@ -329,7 +349,7 @@ public final class CapacityStrip {
           gridRow(tooltip, row++, factorText(HullmodLoadout.CRISIS_OP_MULT), "After the crisis");
         }
         if (loadout.getSettingOPMult() != 1.0) {
-          gridRow(tooltip, row++, factorText(loadout.getSettingOPMult()), "Template OP Multiplier");
+          gridRow(tooltip, row++, factorText(loadout.getSettingOPMult()), "Bandwidth Multiplier");
         }
         tooltip.addGrid(PAD);
 
@@ -382,21 +402,33 @@ public final class CapacityStrip {
     return Strings.X + number;
   }
 
-  public static String acceptText() {
-    return LiminalStrings.mgmt("add_capacity_button");
+  public static String acceptText(int count) {
+    return count == 1 ? LiminalStrings.mgmt("add_capacity_button")
+        : String.format(LiminalStrings.mgmt("add_capacity_bulk_button"), "" + count);
+  }
+
+  public static String acceptText(Object buttonId) {
+    return acceptText(InstructionTopPanel.getBuyCapacityCount(buttonId));
   }
 
   public static void addConfirmPrompt(Object buttonId, TooltipMakerAPI prompt) {
     String modId = InstructionTopPanel.getBuyCapacityTemplate(buttonId);
+    int count = InstructionTopPanel.getBuyCapacityCount(buttonId);
     for (int line = CONFIRM_QUESTION; line <= CONFIRM_NOT_REFUNDED; line++) {
-      addConfirmLine(modId, line, prompt, line == CONFIRM_QUESTION ? 0f : CONFIRM_LINE_PAD);
+      addConfirmLine(modId, count, line, prompt, line == CONFIRM_QUESTION ? 0f : CONFIRM_LINE_PAD);
     }
   }
 
-  public static LabelAPI addConfirmLine(String modId, int line, TooltipMakerAPI prompt, float pad) {
+  public static LabelAPI addConfirmLine(String modId, int count, int line, TooltipMakerAPI prompt,
+      float pad) {
     InstructionsManager im = InstructionsManager.getInstance();
-    long price = im.getNextCapacityPrice(modId);
+    long price = im.getCapacityPrice(modId, count);
     if (line == CONFIRM_QUESTION) {
+      if (count != 1) {
+        return prompt.addPara(LiminalStrings.mgmt("confirm_add_capacity_bulk"), pad,
+            Misc.getHighlightColor(), "" + count, im.getHullmodName(modId),
+            Misc.getFormat().format(price));
+      }
       return prompt.addPara(LiminalStrings.mgmt("confirm_add_capacity"), pad, Misc.getHighlightColor(),
           im.getHullmodName(modId), Misc.getFormat().format(price));
     }

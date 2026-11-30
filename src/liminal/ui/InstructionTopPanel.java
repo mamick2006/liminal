@@ -19,6 +19,7 @@ import liminal.LiminalStrings;
 import liminal.hullmods.InstructionsHullmod;
 import liminal.instructions.InstructionsManager;
 import liminal.instructions.InstructionsManager.HullmodLoadout;
+import liminal.instructions.TemplateCapacityMath;
 import liminal.ui.TabbedPanelsInterface.Panel;
 
 public class InstructionTopPanel extends Panel {
@@ -50,9 +51,12 @@ public class InstructionTopPanel extends Panel {
   private static final float PIPS_MIN_WIDTH = 60f;
   private static final float SUB_LINE_Y = 103f;
   private static final float BUTTON_GAP = 14f;
-  private static final float BUTTON_Y = 78f;
+  private static final float BUTTON_Y = 75f;
   private static final float PRICE_GAP = 10f;
-  private static final float PRICE_Y = 82f;
+  private static final float PRICE_Y = 79f;
+  private static final float BULK_BUTTON_Y = 100f;
+  private static final float BULK_PRICE_Y = 104f;
+  private static final float UNDO_Y = 78f;
 
   private static final float TILE_FROM_RIGHT = 180f;
   private static final float SECOND_TILE_FROM_RIGHT = 300f;
@@ -82,12 +86,25 @@ public class InstructionTopPanel extends Panel {
 
   public static final String BUY_CAPACITY_PREFIX = "template_capacity_";
 
+  public static final String BUY_CAPACITY_BULK_PREFIX = BUY_CAPACITY_PREFIX + "bulk_";
+  public static final int BULK_POINTS = TemplateCapacityMath.POINTS_PER_STEP;
+
   public static boolean isBuyCapacityButton(Object buttonId) {
     return buttonId instanceof String && ((String) buttonId).startsWith(BUY_CAPACITY_PREFIX);
   }
 
   public static String getBuyCapacityTemplate(Object buttonId) {
-    return ((String) buttonId).substring(BUY_CAPACITY_PREFIX.length());
+    String id = (String) buttonId;
+    return id.startsWith(BUY_CAPACITY_BULK_PREFIX) ? id.substring(BUY_CAPACITY_BULK_PREFIX.length())
+        : id.substring(BUY_CAPACITY_PREFIX.length());
+  }
+
+  public static int getBuyCapacityCount(Object buttonId) {
+    return ((String) buttonId).startsWith(BUY_CAPACITY_BULK_PREFIX) ? BULK_POINTS : 1;
+  }
+
+  public static String buyCapacityButtonId(String modId, int count) {
+    return (count == 1 ? BUY_CAPACITY_PREFIX : BUY_CAPACITY_BULK_PREFIX) + modId;
   }
 
   public InstructionTopPanel(String hullModId, InstructionsManager instructionsManager) {
@@ -189,7 +206,7 @@ public class InstructionTopPanel extends Panel {
         tooltip.addPara(LiminalStrings.mgmt("undo_research_tooltip"), 0f);
       }
     }, TooltipMakerAPI.TooltipLocation.BELOW, false);
-    panel.addUIElement(holder).inTL(STRIP_X - INSET, BUTTON_Y);
+    panel.addUIElement(holder).inTL(STRIP_X - INSET, UNDO_Y);
   }
 
   private static float textWidth(float nextX) {
@@ -203,16 +220,20 @@ public class InstructionTopPanel extends Panel {
     strip.addValue(panel, STRIP_X, VALUE_Y, valueWidth, VALUE_FONT, Alignment.TL);
 
     float pipsX = STRIP_X + valueWidth + LABEL_SLACK + PIPS_GAP;
-    float priceWidth = strip.priceWidth();
+    int bulk = BULK_POINTS;
+    float priceWidth = Math.max(strip.priceWidth(1), strip.priceWidth(bulk));
     float rowEnd = rightX - INSET - GAP - LABEL_SLACK;
     float pipsRoom = rowEnd - priceWidth - PRICE_GAP - CapacityStrip.BUTTON_WIDTH - BUTTON_GAP - pipsX;
     float pipsWidth = strip.addPips(panel, pipsX, PIPS_Y,
         Math.max(PIPS_MIN_WIDTH, Math.min(PIPS_MAX_WIDTH, pipsRoom)));
-    strip.addSubLine(panel, pipsX, SUB_LINE_Y, pipsWidth);
+    float subLineWidth = strip.addSubLine(panel, pipsX, SUB_LINE_Y, pipsWidth);
 
-    float buttonX = pipsX + pipsWidth + BUTTON_GAP;
-    strip.addButton(panel, buttonX, BUTTON_Y);
-    strip.addPrice(panel, buttonX + CapacityStrip.BUTTON_WIDTH + PRICE_GAP, PRICE_Y, priceWidth);
+    float buttonX = pipsX + Math.max(pipsWidth, subLineWidth) + BUTTON_GAP;
+    float priceX = buttonX + CapacityStrip.BUTTON_WIDTH + PRICE_GAP;
+    strip.addButton(panel, buttonX, BUTTON_Y, 1);
+    strip.addPrice(panel, priceX, PRICE_Y, priceWidth, 1);
+    strip.addButton(panel, buttonX, BULK_BUTTON_Y, bulk);
+    strip.addPrice(panel, priceX, BULK_PRICE_Y, priceWidth, bulk);
   }
 
   private static void addTile(CustomPanelAPI panel, float x, float maxWidth, String caption,

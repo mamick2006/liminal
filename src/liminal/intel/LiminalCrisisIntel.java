@@ -497,13 +497,13 @@ public class LiminalCrisisIntel extends BaseEventIntel {
   private Tile templateOpTile() {
     final String bonus = Math.round((InstructionsManager.HullmodLoadout.CRISIS_OP_MULT - 1f) * 100f)
         + "%";
-    return new Tile("Template OP", "+" + bonus, null, null,
+    return new Tile("Bandwidth", "+" + bonus, null, null,
         new CrisisHover() {
           @Override
           public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
-            tooltip.addTitle("Template OP");
+            tooltip.addTitle("Bandwidth");
             tooltip.addPara(LiminalStrings.intel("status_crisis_over_reward"), OPAD,
-                LGlobals.liminalityColor, "Liminal Templates", bonus + " more OP");
+                LGlobals.liminalityColor, "Liminal Templates", bonus + " more bandwidth");
           }
         });
   }
@@ -680,7 +680,7 @@ public class LiminalCrisisIntel extends BaseEventIntel {
 
   @Override
   public String getConfirmText(Object buttonId) {
-    return CapacityStrip.acceptText();
+    return CapacityStrip.acceptText(buttonId);
   }
 
   private void refreshMergedView(IntelUIAPI ui) {

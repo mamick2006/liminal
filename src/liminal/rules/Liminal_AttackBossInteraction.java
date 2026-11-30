@@ -192,7 +192,7 @@ public class Liminal_AttackBossInteraction extends BaseCommandPlugin {
             text.highlightInLastPara(LGlobals.liminalityColor, "300");
             text.addParagraph(LiminalStrings.dialog("boss_win_reward"),
                 Misc.getPositiveHighlightColor());
-            text.highlightInLastPara("Liminal Templates", "30% more OP", "Instructions");
+            text.highlightInLastPara("Liminal Templates", "30% more bandwidth", "Instructions");
             text.setHighlightColorsInLastPara(LGlobals.liminalityColor, Misc.getHighlightColor(),
                 LGlobals.instructionColor);
             text.setFontInsignia();

@@ -83,9 +83,8 @@ public class LiminalityUpkeep extends Panel {
   public void createPanel(CustomPanelAPI panel, float width, float height) {
     InstructionsManager im = InstructionsManager.getInstance();
     List<CapacityStrip> strips = CapacityStrip.ofUnlocked(im);
-    float rowsBottom = strips.isEmpty() ? 0f
-        : ROWS_Y + strips.size() * ROW_PITCH - (ROW_PITCH - ROW_HEIGHT);
-    if (width >= SIDE_BY_SIDE_MIN_WIDTH && rowsBottom <= height) {
+    float rowsBottom = rowsBottom(strips.size());
+    if (sideBySide(width, height, strips.size())) {
       float leftWidth = (float) Math.floor(width / 3f);
       float rightX = leftWidth + BLOCK_GAP;
       addInvestmentBlock(panel, im, leftWidth);
@@ -99,6 +98,14 @@ public class LiminalityUpkeep extends Panel {
     TooltipMakerAPI scroller = panel.createUIElement(width, height, true);
     scroller.addCustom(stack, 0f);
     panel.addUIElement(scroller).inTL(-EL_INSET, 0f);
+  }
+
+  private static float rowsBottom(int rows) {
+    return rows == 0 ? 0f : ROWS_Y + rows * ROW_PITCH - (ROW_PITCH - ROW_HEIGHT);
+  }
+
+  public static boolean sideBySide(float width, float height, int rows) {
+    return width >= SIDE_BY_SIDE_MIN_WIDTH && rowsBottom(rows) <= height;
   }
 
   private void addInvestmentBlock(CustomPanelAPI panel, InstructionsManager im, float blockWidth) {
@@ -194,8 +201,8 @@ public class LiminalityUpkeep extends Panel {
     strip.addValue(panel, x + VALUE_RIGHT - VALUE_WIDTH, y + VALUE_DY, VALUE_WIDTH, Fonts.INSIGNIA_LARGE,
         Alignment.RMID);
     strip.addPips(panel, x + PIPS_X, y + PIPS_DY, PIPS_MAX_WIDTH);
-    strip.addButton(panel, x + BUTTON_X, y + BUTTON_DY);
-    strip.addPrice(panel, x + PRICE_X, y + PRICE_DY, PRICE_WIDTH);
+    strip.addButton(panel, x + BUTTON_X, y + BUTTON_DY, 1);
+    strip.addPrice(panel, x + PRICE_X, y + PRICE_DY, PRICE_WIDTH, 1);
   }
 
   private static TooltipMakerAPI box(CustomPanelAPI panel, float width, float height) {

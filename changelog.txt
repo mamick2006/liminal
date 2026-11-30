@@ -1,3 +1,10 @@
+v4.0.2
+Save compatible. Can be added to existing saves.
+
+- Added an Add 5 capacity button to templates.
+- A template's OP is now called bandwidth.
+- Standard Instructions are listed as Combat and Logistics.
+
 v4.0.1
 Save compatible. Can be added to existing saves.
 
